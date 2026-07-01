@@ -1,0 +1,61 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+jobs:
+  unit-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install dependencies
+        run: |
+          pip install -r requirements.txt
+          pip install -e ./sdk
+      - name: Run unit tests (excludes integration)
+        run: pytest tests/ -m "not integration" -v
+
+  integration-tests:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: flags
+          POSTGRES_PASSWORD: flags
+          POSTGRES_DB: flags
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U flags"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 5
+      redis:
+        image: redis:7
+        ports: ["6379:6379"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install dependencies
+        run: |
+          pip install -r requirements.txt
+          pip install -e ./sdk
+      - name: Start flag_service
+        env:
+          DATABASE_URL: postgresql+psycopg2://flags:flags@localhost:5432/flags
+          REDIS_URL: redis://localhost:6379
+        run: |
+          uvicorn flag_service.api:app --host 0.0.0.0 --port 8000 &
+          sleep 3
+      - name: Run integration tests
+        env:
+          FLAG_SERVICE_URL: http://localhost:8000
+        run: pytest tests/integration/ -m integration -v
