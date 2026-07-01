@@ -1,0 +1,10 @@
+README.md
+pyproject.toml
+flagsdk/__init__.py
+flagsdk/client.py
+flagsdk/hashing.py
+flagsdk.egg-info/PKG-INFO
+flagsdk.egg-info/SOURCES.txt
+flagsdk.egg-info/dependency_links.txt
+flagsdk.egg-info/requires.txt
+flagsdk.egg-info/top_level.txt
